@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アレルゲン検索(家族用・閲覧専用)</title>
+<style>
+
+/* 一般テーマ: ティール(主)/コーラル(面・線のみ)/丸みのある形。単一テーマ(白背景) */
+:root {
+  --primary: #0F766E;
+  --secondary: #E0603A;
+  --surface-1: #E3F3F1;
+  --surface-2: #FDEAE4;
+  --danger: #B71C1C;
+  --text: #222222;
+  --muted: #666666;
+  --bg: #FFFFFF;
+  --font: "Yu Gothic", "游ゴシック", "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 12pt; line-height: 1.7; }
+body { min-height: 100%; display: flex; flex-direction: column; }
+main { flex: 1; width: 100%; max-width: 820px; margin: 0 auto; padding: 20px 16px 32px; }
+h1 { font-size: 24pt; line-height: 1.3; margin: 0 0 4px; color: var(--primary); text-wrap: balance; }
+h2 { font-size: 18pt; line-height: 1.4; margin: 0 0 10px; padding-left: 12px; border-left: 6px solid var(--secondary); }
+h3 { font-size: 12pt; margin: 0 0 6px; color: var(--primary); }
+.lead { margin: 0; color: var(--muted); }
+.notice { margin: 14px 0 0; padding: 10px 16px; background: var(--surface-2); border-radius: 14px; color: var(--danger); font-weight: 700; }
+
+.storebar { margin: 16px 0 0; padding: 12px 16px; background: var(--surface-1); border-radius: 16px; display: grid; gap: 6px; }
+.storebar label { font-weight: 700; color: var(--primary); }
+select, input[type="search"], input[type="text"], input[type="number"] { font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--primary); border-radius: 12px; padding: 8px 12px; width: 100%; }
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.meta { margin: 0; color: var(--muted); font-size: 11pt; }
+.warn { margin: 0; padding: 8px 12px; background: var(--bg); border: 2px solid var(--danger); border-radius: 12px; color: var(--danger); font-weight: 700; }
+
+.tabs { display: flex; gap: 8px; margin: 18px 0 14px; }
+.tab { flex: 1; font: inherit; font-weight: 700; padding: 10px 8px; border-radius: 14px; border: 2px solid var(--primary); background: var(--bg); color: var(--primary); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--primary); color: #fff; }
+
+.panel[hidden] { display: none; }
+.group { margin: 0 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: inherit; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--primary); background: var(--bg); color: var(--primary); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.opts { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px 16px; background: var(--surface-1); border-radius: 16px; }
+.opts label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.opts input { margin-top: 6px; accent-color: var(--primary); width: 18px; height: 18px; flex: none; }
+.opts small { display: block; color: var(--muted); font-size: 11pt; line-height: 1.5; }
+
+.count { margin: 14px 0 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.item { background: var(--surface-1); border-radius: 16px; padding: 12px 16px; }
+.item .name { font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+.badge { display: inline-block; margin-left: 8px; padding: 0 10px; border-radius: 999px; background: var(--secondary); color: var(--text); font-size: 10.5pt; font-weight: 700; vertical-align: 1px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.tag { padding: 0 10px; border-radius: 999px; font-size: 11pt; line-height: 1.7; }
+.tag.use { background: var(--surface-2); border: 2px solid var(--danger); color: var(--danger); font-weight: 700; }
+.tag.trace { background: var(--bg); border: 2px dashed var(--muted); color: var(--muted); }
+.tag.hit { border-color: var(--danger); color: var(--danger); font-weight: 700; }
+.none { margin: 0; color: var(--muted); font-size: 11pt; }
+.trace-note { margin: 6px 0 0; color: var(--danger); font-size: 11pt; font-weight: 700; }
+.state { padding: 16px; border-radius: 14px; background: var(--surface-1); color: var(--muted); }
+.state.err { background: var(--surface-2); color: var(--danger); }
+.legend { margin: 18px 0 0; padding: 12px 16px; border-radius: 16px; border: 2px solid var(--surface-1); font-size: 11pt; color: var(--muted); }
+.legend p { margin: 0 0 4px; }
+
+.btn { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 14px; border: 2px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
+.chip[disabled] { opacity: .45; cursor: not-allowed; background: var(--surface-1); color: var(--muted); border-style: dashed; }
+.alr { display: grid; grid-template-columns: 8em 1fr; gap: 6px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--surface-2); }
+.alr .an { font-weight: 700; }
+.alr .cur { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 10.5pt; }
+.badge.chk { background: var(--danger); color: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+label.btn { display: inline-block; }
+label.btn:focus-within { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.btn.sub { background: var(--bg); color: var(--primary); }
+.btn.danger { background: var(--bg); color: var(--danger); border-color: var(--danger); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.box { margin: 0 0 14px; padding: 12px 16px; background: var(--surface-1); border-radius: 16px; }
+.box p { margin: 0 0 6px; }
+.diff { margin: 0 0 10px; padding: 10px 14px; background: var(--bg); border: 2px solid var(--surface-1); border-radius: 14px; }
+.diff .kind { display: inline-block; margin-right: 8px; padding: 0 10px; border-radius: 999px; background: var(--secondary); color: var(--text); font-size: 10.5pt; font-weight: 700; }
+.diff p { margin: 4px 0 0; font-size: 11pt; overflow-wrap: anywhere; }
+.fld { display: grid; gap: 4px; margin: 0 0 12px; }
+.fld > label, .fld > .lbl { font-weight: 700; color: var(--primary); }
+.fld .err { margin: 0; color: var(--danger); font-weight: 700; font-size: 11pt; }
+.dangerbox { margin: 8px 0; padding: 10px 14px; background: var(--surface-2); border: 2px solid var(--danger); border-radius: 14px; color: var(--danger); font-weight: 700; }
+.dangerbox small { display: block; color: var(--text); font-weight: 400; font-size: 11pt; }
+.sbadge { display: inline-block; padding: 0 12px; border-radius: 999px; font-size: 10.5pt; font-weight: 700; border: 2px solid var(--primary); }
+.sbadge.s1 { background: var(--primary); color: #fff; }
+.sbadge.s2 { background: var(--surface-2); border-color: var(--secondary); color: var(--text); }
+.sbadge.s3 { background: var(--bg); border: 2px dashed var(--muted); color: var(--muted); }
+.sbadge.s4 { background: var(--bg); border-color: var(--danger); color: var(--danger); }
+.bar { height: 14px; border-radius: 999px; background: var(--bg); border: 2px solid var(--danger); overflow: hidden; }
+.bar > div { height: 100%; background: var(--danger); }
+.tag.unk { background: var(--bg); border: 2px dotted var(--primary); color: var(--primary); }
+.badge.ed { background: var(--surface-1); border: 2px solid var(--primary); color: var(--primary); }
+.chip.sm { padding: 0 10px; min-height: 40px; }
+.arow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 6px 0; border-top: 1px solid var(--bg); }
+.arow .an { font-weight: 700; min-width: 7em; }
+.ov { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; font-size: 11pt; }
+.ov input { width: 18px; height: 18px; accent-color: var(--primary); margin-top: 5px; flex: none; }
+footer { background: var(--primary); color: #fff; display: flex; align-items: stretch; justify-content: space-between; gap: 12px; }
+footer p { margin: 0; padding: 10px 16px; font-size: 11pt; }
+footer .mark { background: var(--secondary); color: var(--text); padding: 10px 16px; font-weight: 700; display: flex; align-items: center; }
+
+.exp-line { margin: 0 0 4px; color: var(--muted); font-size: 11pt; }
+</style>
+</head>
+<body>
+<main>
+  <h1>アレルゲン検索</h1>
+  <p class="lead">メニューの使用アレルゲンを調べたり、避けたいアレルゲンでメニューを絞り込めます。(閲覧専用)</p>
+  <p class="notice">アレルゲン情報は必ず店舗で最終確認してください。</p>
+  <p class="exp-line" id="exp-line"></p>
+
+  <div class="storebar" id="storebar">
+    <label for="store-select" id="store-label">店舗</label>
+    <select id="store-select"></select>
+    <p class="meta" id="store-meta"></p>
+    <p class="warn" id="store-warn" hidden></p>
+  </div>
+
+  <div id="app">
+    <div class="tabs" role="tablist" aria-label="検索の種類">
+      <button class="tab" id="tab-menu" role="tab" aria-selected="true" aria-controls="panel-menu" type="button">調べる</button>
+      <button class="tab" id="tab-alg" role="tab" aria-selected="false" aria-controls="panel-alg" type="button">絞り込む</button>
+    </div>
+
+    <section class="panel" id="panel-menu" role="tabpanel" aria-labelledby="tab-menu">
+      <h2>メニューから調べる</h2>
+      <div class="group">
+        <label for="q">メニュー名(一部でも可)</label>
+        <input type="search" id="q" placeholder="例: 牛めし、カレー、朝" autocomplete="off">
+      </div>
+      <div class="count" id="count-menu"></div>
+      <ul class="list" id="list-menu"></ul>
+    </section>
+
+    <section class="panel" id="panel-alg" role="tabpanel" aria-labelledby="tab-alg" hidden>
+      <h2>アレルゲンで絞り込む</h2>
+      <div class="group">
+        <h3>表示するメニュー</h3>
+        <div class="seg" id="mode-seg">
+          <button class="chip" type="button" data-mode="without" aria-pressed="true">使っていないメニュー</button>
+          <button class="chip" type="button" data-mode="with" aria-pressed="false">使っているメニュー</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>アレルゲンを選ぶ(特定原材料8品目)</h3>
+        <div class="chips" id="chips8"></div>
+      </div>
+      <div class="group">
+        <h3>アレルゲンを選ぶ(特定原材料に準ずるもの20品目)</h3>
+        <div class="chips" id="chips20"></div>
+      </div>
+      <div class="opts">
+        <label for="opt-trace"><input type="checkbox" id="opt-trace"><span>△(工場混入の可能性)も○と同じに扱う<small>オフ(初期設定): ○だけを対象にします。△のメニューは残し、印を付けて表示します。<br>オン: △も対象にします。</small></span></label>
+        <label for="opt-okinawa"><input type="checkbox" id="opt-okinawa" checked><span>店舗限定のメニューも表示する</span></label>
+      </div>
+      <p class="meta" id="unc-note" hidden></p>
+      <div class="count" id="count-alg"></div>
+      <ul class="list" id="list-alg"></ul>
+    </section>
+
+    <div class="legend">
+      <p><strong>○</strong> 原材料に含まれます。</p>
+      <p><strong>△</strong> 原材料の生産工場で、当該原材料を含む製品を製造しています(工場混入の可能性)。</p>
+      <p><strong>不明</strong> 元の資料に列がなく、確認できなかった項目です。「使っていない」とは扱いません。</p>
+      <p><strong>手動編集</strong> 元の資料を見て、人が書き換えたメニューです。</p>
+      <p>このファイルは、書き出した時点のデータの写しです。更新されません。調理の過程で、アレルギー物質の二次混入をすべて防ぐことはできません。最終的な判断は店舗や専門医にご相談ください。</p>
+    </div>
+  </div>
+</main>
+<footer>
+  <p>アレルゲン情報は必ず店舗で最終確認してください。</p>
+  <span class="mark">閲覧用</span>
+</footer>
+
+<script type="application/json" id="data">{}</script>
+<script>
+"use strict";
+(function () {
+  var A8 = ["小麦", "そば", "卵", "乳成分", "落花生", "えび", "カニ", "くるみ"];
+  var A20 = ["あわび", "いか", "いくら", "オレンジ", "キウイフルーツ", "牛肉", "さけ", "さば", "大豆", "鶏肉", "豚肉", "まつたけ", "もも", "やまいも", "りんご", "ゼラチン", "バナナ", "ごま", "カシューナッツ", "アーモンド"];
+  // data/manifest.json と店ごとの data/<店>.json を読む(同じ場所の静的ファイル)
+  function getJson(u) { var x = new XMLHttpRequest(); x.open("GET", u + "?t=" + Date.now(), false); x.send(); if (x.status !== 200) throw new Error(u); return JSON.parse(x.responseText); }
+  var D = null;
+  try { var mf = getJson("data/manifest.json"); D = { exportedAt: mf.exportedAt, stores: mf.stores.map(function (e) { return getJson("data/" + e.file); }) }; if (!D.stores.length) D = null; } catch (ex) { D = null; }
+  if (!D) { document.getElementById("app").textContent = "データを読み込めませんでした。時間をおいて開き直してください。"; return; }
+  var $ = function (id) { return document.getElementById(id); };
+  var st = { store: D.stores[0], q: "", mode: "without", sel: {}, trace: false, okinawa: true };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function norm(s) { return String(s || "").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); }); }
+  function fmt(iso) {
+    if (!iso) return "不明";
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(iso);
+    if (!m) return String(iso);
+    return m[1] + "年" + Number(m[2]) + "月" + Number(m[3]) + "日" + (m[4] ? " " + m[4] + ":" + m[5] : "");
+  }
+  function unc(a) { return (st.store.uncovered || []).indexOf(a) >= 0; }
+  function tagList(parent, items, cls, hit) {
+    var w = el("p", "tags");
+    items.forEach(function (a) { w.appendChild(el("span", "tag " + cls + (hit && hit[a] ? " hit" : ""), (cls === "use" ? "○ " : cls === "trace" ? "△ " : unc(a) ? "表に記載なし " : "不明 ") + a)); });
+    parent.appendChild(w);
+  }
+  function itemNode(m, hit) {
+    var li = el("li", "item"), h = el("p", "name", m.name);
+    if (m.scope === "店舗限定") h.appendChild(el("span", "badge", "店舗限定" + (m.memo ? "・" + m.memo : "")));
+    else if (m.memo) h.appendChild(el("span", "badge ed", m.memo));
+    if (m.edited) h.appendChild(el("span", "badge ed", "手動編集"));
+    li.appendChild(h);
+    if (m.use.length) tagList(li, m.use, "use", hit);
+    if (m.trace.length) tagList(li, m.trace, "trace", hit);
+    if (m.unknown.length) tagList(li, m.unknown, "unk", hit);
+    if (!m.use.length && !m.trace.length && !m.unknown.length) li.appendChild(el("p", "none", "表に記載されたアレルゲンはありません。"));
+    return li;
+  }
+  function renderMeta() {
+    var s = st.store, meta = $("store-meta"), warn = $("store-warn");
+    clear(meta);
+    meta.textContent = "元資料の日付: " + (s.sourceDate || "不明") + " / 取得日: " + fmt(s.fetchedAt) + " / メニュー " + s.menus.length + "品";
+    var t = s.fetchedAt ? Date.parse(s.fetchedAt) : NaN;
+    if (isNaN(t)) { warn.hidden = false; warn.textContent = "取得日が不明です。最新は店舗で確認してください。"; return; }
+    var days = Math.max(0, Math.floor((Date.now() - t) / 86400000));
+    warn.hidden = false;
+    warn.textContent = "取得から" + days + "日経過。最新は店舗で確認してください。";
+    warn.className = days > (s.staleDays || 30) ? "warn" : "meta";
+  }
+  function renderMenu() {
+    var list = $("list-menu"); clear(list);
+    var q = norm(st.q).trim(), ms = st.store.menus;
+    var rows = ms.filter(function (m) { return !q || norm(m.name).indexOf(q) >= 0; });
+    $("count-menu").textContent = rows.length + "品 / 全" + ms.length + "品";
+    rows.forEach(function (m) { list.appendChild(itemNode(m, null)); });
+    if (!rows.length) list.appendChild(el("li", "state", "該当するメニューがありません。"));
+  }
+  function selList() { return Object.keys(st.sel).filter(function (k) { return st.sel[k]; }); }
+  function renderAlg() {
+    var list = $("list-alg"); clear(list);
+    var sel = selList();
+    if (!sel.length) { $("count-alg").textContent = ""; list.appendChild(el("li", "state", "アレルゲンを選ぶと、該当するメニューが表示されます。")); return; }
+    var hit = {}; sel.forEach(function (a) { hit[a] = true; });
+    var us = sel.filter(unc);
+    if (us.length) {
+      $("count-alg").textContent = sel.join("、") + ": 判断できません";
+      list.appendChild(el("li", "state err", "「" + us.join("、") + "」は、この店のアレルゲン表に記載がありません。使っているかどうかは、この画面では判断できません。店に直接確認してください。" + (sel.length > us.length ? "他のアレルゲンだけで探すには、「" + us.join("、") + "」の選択を外してください。" : "")));
+      return;
+    }
+    var skipped = 0, ms = st.store.menus;
+    var rows = ms.filter(function (m) {
+      if (!st.okinawa && m.scope === "店舗限定") return false;
+      var uk = m.unknown.some(function (a) { return hit[a]; });
+      if (st.mode === "without" && uk) { skipped++; return false; }
+      var u = m.use.some(function (a) { return hit[a]; }), t = m.trace.some(function (a) { return hit[a]; });
+      var matched = u || (st.trace && t);
+      return st.mode === "with" ? matched : !matched;
+    });
+    var total = ms.filter(function (m) { return st.okinawa || m.scope !== "店舗限定"; }).length;
+    $("count-alg").textContent = sel.join("、") + (st.mode === "with" ? "を使っているメニュー" : "を使っていないメニュー") + ": " + rows.length + "品 / 全" + total + "品" + (skipped ? "(不明のため除外 " + skipped + "品)" : "");
+    rows.forEach(function (m) {
+      var li = itemNode(m, hit);
+      if (st.mode === "without") { var w = m.trace.filter(function (a) { return hit[a]; }); if (w.length) li.appendChild(el("p", "trace-note", "注意: " + w.join("、") + " は工場混入の可能性(△)があります。")); }
+      list.appendChild(li);
+    });
+    if (!rows.length) list.appendChild(el("li", "state", "該当するメニューがありません。"));
+  }
+  function markChips() {
+    var n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll("#chips8 .chip, #chips20 .chip"), function (b) {
+      var a = b.getAttribute("data-a"), u = unc(a); if (u) n++;
+      b.textContent = a + (u ? " ※" : ""); b.setAttribute("aria-label", a + (u ? "(この店の表に記載なし)" : ""));
+    });
+    var note = $("unc-note"); note.hidden = !n;
+    note.textContent = n ? "※ はこの店のアレルゲン表に記載がない項目です。選んでも、使っているかどうかは判断できません。(" + (st.store.uncovered || []).join("、") + ")" : "";
+  }
+  function renderAll() { renderMeta(); markChips(); renderMenu(); renderAlg(); }
+  function chips(box, names) {
+    names.forEach(function (a) {
+      var b = el("button", "chip", a); b.type = "button"; b.setAttribute("data-a", a); b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () { st.sel[a] = !st.sel[a]; b.setAttribute("aria-pressed", st.sel[a] ? "true" : "false"); renderAlg(); });
+      box.appendChild(b);
+    });
+  }
+  function tab(w) { ["menu", "alg"].forEach(function (k) { $("tab-" + k).setAttribute("aria-selected", k === w ? "true" : "false"); $("panel-" + k).hidden = k !== w; }); }
+  chips($("chips8"), A8); chips($("chips20"), A20);
+  $("exp-line").textContent = "書き出し日: " + fmt(D.exportedAt) + "(この日のデータの写しです。最新は店舗で確認してください)";
+  var sel = $("store-select");
+  D.stores.forEach(function (s, i) { var o = document.createElement("option"); o.value = String(i); o.textContent = s.name; sel.appendChild(o); });
+  if (D.stores.length < 2) { $("store-label").textContent = "店舗: " + D.stores[0].name; sel.hidden = true; }
+  sel.addEventListener("change", function () { st.store = D.stores[Number(sel.value)]; st.sel = {}; Array.prototype.forEach.call(document.querySelectorAll("#chips8 .chip, #chips20 .chip"), function (b) { b.setAttribute("aria-pressed", "false"); }); renderAll(); });
+  $("q").addEventListener("input", function (e) { st.q = e.target.value; renderMenu(); });
+  $("opt-trace").addEventListener("change", function (e) { st.trace = e.target.checked; renderAlg(); });
+  $("opt-okinawa").addEventListener("change", function (e) { st.okinawa = e.target.checked; renderAlg(); });
+  var segs = $("mode-seg").querySelectorAll("button");
+  Array.prototype.forEach.call(segs, function (b) { b.addEventListener("click", function () { st.mode = b.getAttribute("data-mode"); Array.prototype.forEach.call(segs, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); renderAlg(); }); });
+  $("tab-menu").addEventListener("click", function () { tab("menu"); });
+  $("tab-alg").addEventListener("click", function () { tab("alg"); });
+  renderAll();
+})();
+</script>
+</body>
+</html>
